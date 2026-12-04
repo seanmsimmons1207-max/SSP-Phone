@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>SSP+ iPhone — Sport/Game Menu &amp; 4-Player Stat View</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+  :root {
+    --bg: #070612;
+    --panel: #110f24;
+    --panel-2: #181533;
+    --panel-3: #221c47;
+    --border: rgba(139, 92, 246, 0.36);
+    --text: #f4f1ff;
+    --muted: #a69ec9;
+    --kalshi: #a855f7;
+    --kalshi-dim: rgba(168, 85, 247, 0.18);
+    --no-red: #fb7185;
+    --no-dim: rgba(251, 113, 133, 0.16);
+    --accent: #c084fc;
+    --accent-dim: rgba(192, 132, 252, 0.16);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.16);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", Roboto, sans-serif;
+    background: radial-gradient(circle at top right, #231446 0%, var(--bg) 56%);
+    color: var(--text);
+    line-height: 1.4;
+    min-height: 100vh;
+    padding: 10px 10px 84px 10px;
+  }
+  .shell { max-width: 500px; margin: 0 auto; }
+
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, rgba(34, 21, 66, 0.96), rgba(14, 11, 30, 0.96));
+    border: 1px solid var(--border); border-radius: 14px;
+    padding: 10px 12px; margin-bottom: 8px;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand-logo {
+    width: 34px; height: 32px; border-radius: 9px;
+    background: linear-gradient(135deg, #9333ea, #c084fc);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 900; font-size: 0.82rem;
+  }
+  h1 { font-size: 0.96rem; font-weight: 800; letter-spacing: -0.02em; }
+  h1 span { color: var(--kalshi); }
+  .sub { font-size: 0.66rem; color: var(--muted); }
+
+  /* Compact Phone Menu Bar */
+  .phone-menu {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 5px; margin-bottom: 8px;
+  }
+  .menu-tab {
+    border: 1px solid transparent; background: #090816; color: var(--muted);
+    border-radius: 9px; padding: 7px 4px; font-size: 0.71rem; font-weight: 800;
+    cursor: pointer; text-align: center;
+  }
+  .menu-tab.active {
+    background: linear-gradient(135deg, rgba(147, 51, 234, 0.32), rgba(192, 132, 252, 0.2));
+    color: #fff; border-color: var(--kalshi);
+  }
+
+  /* Sport -> Game Selector Strip */
+  .sg-bar {
+    display: flex; gap: 6px; align-items: center; overflow-x: auto;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 7px 8px; margin-bottom: 8px;
+  }
+  .sport-switch {
+    display: flex; background: #090816; border: 1px solid var(--border);
+    border-radius: 8px; padding: 2px; flex-shrink: 0;
+  }
+  .sport-switch button {
+    border: none; background: transparent; color: var(--muted);
+    padding: 5px 9px; border-radius: 6px; font-weight: 800; font-size: 0.73rem; cursor: pointer;
+  }
+  .sport-switch button.active {
+    background: linear-gradient(135deg, #9333ea, #b56bff); color: #fff;
+  }
+  .game-pill {
+    background: #090816; color: var(--muted); border: 1px solid var(--border);
+    border-radius: 8px; padding: 5px 9px; font-size: 0.72rem; font-weight: 800;
+    cursor: pointer; flex-shrink: 0; white-space: nowrap;
+  }
+  .game-pill.active {
+    background: var(--kalshi-dim); color: #f3e8ff; border-color: var(--kalshi);
+  }
+
+  .action-strip {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 3px; margin-bottom: 8px;
+  }
+  .btn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 10px; border-radius: 9px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn.primary { background: var(--kalshi-dim); color: #e9d5ff; border-color: var(--kalshi); }
+  .btn.info { background: var(--accent-dim); color: var(--accent); border-color: rgba(192, 132, 252, 0.5); }
+  .btn.danger { color: var(--no-red); border-color: rgba(251, 113, 133, 0.45); }
+
+  input[type="date"], input[type="number"], input[type="text"], select, textarea {
+    background: #090816; color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 8px; font-size: 0.76rem; font-weight: 700; color-scheme: dark;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--kalshi); box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.25);
+  }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 13px;
+    padding: 11px 12px; margin-bottom: 9px;
+  }
+  .panel-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 7px;
+  }
+  .panel-title {
+    font-size: 0.71rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--accent);
+  }
+  .sub-line { font-size: 0.69rem; color: var(--muted); margin-top: 2px; }
+  .pos { color: #d8b4fe; }
+  .neg { color: var(--no-red); }
+
+  .stat-row { display: flex; gap: 5px; overflow-x: auto; }
+  .stat-btn {
+    background: #090816; color: var(--muted); border: 1px solid var(--border);
+    border-radius: 8px; padding: 5px 10px; font-size: 0.73rem; font-weight: 800; cursor: pointer;
+    white-space: nowrap;
+  }
+  .stat-btn.active { background: var(--kalshi-dim); color: #f3e8ff; border-color: var(--kalshi); }
+
+  .badge {
+    display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px;
+    font-size: 0.64rem; font-weight: 800; white-space: nowrap;
+  }
+  .badge-yes { background: var(--kalshi-dim); color: #e9d5ff; border: 1px solid rgba(168, 85, 247, 0.45); }
+  .badge-no { background: var(--no-dim); color: var(--no-red); border: 1px solid rgba(251, 113, 133, 0.4); }
+  .badge-amber { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.4); }
+  .badge-hold { background: rgba(166, 158, 201, 0.14); color: var(--muted); }
+  .team-tag {
+    background: var(--panel-3); color: #d8b4fe; padding: 1px 5px;
+    border-radius: 5px; font-size: 0.63rem; font-weight: 800; margin-left: 4px;
+  }
+
+  .player-card {
+    background: #090816; border: 1px solid var(--border); border-radius: 11px;
+    padding: 9px 10px; margin-bottom: 7px;
+  }
+  .pc-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .pc-metrics {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    background: var(--panel-2); border-radius: 7px; padding: 5px; margin: 6px 0; text-align: center;
+  }
+  .pc-m-lbl { font-size: 0.57rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+  .pc-m-val { font-size: 0.74rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tier-strip { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0; }
+  .tier-btn {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 3px 7px; font-size: 0.7rem; font-weight: 800; cursor: pointer;
+    display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1;
+  }
+  .tier-btn span.t-sub { font-size: 0.57rem; color: var(--muted); }
+  .tier-btn.active { background: var(--kalshi-dim); color: #f3e8ff; border-color: var(--kalshi); }
+  .tier-btn.active span.t-sub { color: #d8b4fe; }
+  .pc-controls {
+    display: flex; gap: 5px; align-items: center; justify-content: space-between; margin-top: 6px;
+  }
+
+  .paste-box {
+    border: 1.5px dashed rgba(192, 132, 252, 0.6);
+    background: #090816; border-radius: 10px; padding: 10px;
+    text-align: center; cursor: pointer;
+  }
+  .paste-preview {
+    display: none; gap: 8px; align-items: center; margin-top: 7px;
+    background: #090816; border: 1px solid var(--border); border-radius: 8px; padding: 6px;
+  }
+  .paste-preview img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; }
+  .ai-leg-card {
+    background: #090816; border: 1px solid var(--border); border-radius: 9px;
+    padding: 8px 9px; margin-bottom: 6px;
+  }
+
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 7px 0; }
+  .kpi-box { background: #090816; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; }
+  .kpi-lbl { font-size: 0.6rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+  .kpi-val { font-size: 0.88rem; font-weight: 800; margin-top: 1px; }
+  .ticket-leg {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    background: #090816; border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 8px; margin-bottom: 5px; font-size: 0.73rem;
+  }
+  .wire-item {
+    background: #090816; border-left: 3px solid var(--accent); border-radius: 7px;
+    padding: 6px 8px; margin-bottom: 5px; font-size: 0.71rem;
+  }
+  .wire-item.alert { border-left-color: var(--no-red); }
+  .copy-toast { font-size: 0.7rem; color: #e9d5ff; margin-top: 5px; min-height: 15px; font-weight: 700; }
+
+  /* Sticky Bottom Phone Bar */
+  .bottom-dock {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(13, 10, 28, 0.96); border-top: 1px solid var(--border);
+    padding: 7px 10px; z-index: 20;
+  }
+  .dock-inner {
+    max-width: 500px; margin: 0 auto;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="top-bar">
+    <div class="brand">
+      <div class="brand-logo">SSP+</div>
+      <div>
+        <h1>SSP+ <span>Phone</span></h1>
+        <div class="sub">Max 4 Players / Stat • % Pick Slip</div>
+      </div>
+    </div>
+    <span class="badge badge-yes" id="syncStatus">Live</span>
+  </div>
+
+  <!-- Phone Menu Bar: Select View / AI Photo Analyzer -->
+  <div class="phone-menu" id="phoneMenu">
+    <button type="button" class="menu-tab active" data-view="props">Top 4 Props</button>
+    <button type="button" class="menu-tab" data-view="photo">AI Photo</button>
+    <button type="button" class="menu-tab" data-view="slip">Slip (<span id="menuSlipCount">0</span>)</button>
+    <button type="button" class="menu-tab" data-view="wire">Wire &amp; Inj</button>
+  </div>
+
+  <!-- Step 1: Pick Sport, Then Pick Game -->
+  <div class="sg-bar" id="sportGameBar">
+    <div class="sport-switch" id="sportSwitch">
+      <button type="button" class="active" data-sport="NBA">NBA</button>
+      <button type="button" data-sport="NFL">NFL</button>
+    </div>
+    <div id="gamePillsWrap" style="display:flex;gap:5px;align-items:center;"></div>
+  </div>
+
+  <div class="action-strip">
+    <button type="button" class="btn info" id="syncLogsBtn">↻ Logs &amp; Inj</button>
+    <button type="button" class="btn primary" id="syncOddsBtn">↻ Odds</button>
+    <button type="button" class="btn primary" id="autoFillBtn">⚡ Auto-Fill %</button>
+    <input type="date" id="datePicker" value="2026-12-04" style="padding:4px 6px;font-size:0.7rem;" />
+  </div>
+
+  <!-- VIEW 1: TOP 4 PLAYERS PER STAT -->
+  <div id="viewProps">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title" id="slateHeading">2026-12-04 • PHI@ATL</div>
+        <span class="badge badge-yes" id="statCapBadge">4 Players / Stat</span>
+      </div>
+      <div class="stat-row" id="statRow"></div>
+      <div class="sub-line" id="matchupLine" style="margin-top:7px;"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title" id="playerListTitle">Pick Players by Hit %</div>
+        <span class="badge badge-hold">Tap % or + Add</span>
+      </div>
+      <div id="playerCardsContainer"></div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: AI PHOTO ANALYZER -->
+  <div id="viewPhoto" style="display:none;">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title" style="color:var(--kalshi);">AI Photo &amp; Slip Analyzer</div>
+        <span class="badge badge-yes" id="ocrBadge">Photo Ready</span>
+      </div>
+      <div class="paste-box" id="photoPasteBox">
+        <div style="font-size:0.78rem;font-weight:800;color:#e9d5ff;">📷 Upload Slip Photo or Paste Image</div>
+        <div class="sub-line">Calculates leg hit %, defender splits, &amp; similar defense matchups</div>
+        <input type="file" id="photoInput" accept="image/*" style="display:none;" />
+      </div>
+      <div class="paste-preview" id="photoPreview">
+        <img id="photoPreviewImg" alt="Preview" />
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:0.72rem;font-weight:800;" id="photoLabel">Screenshot</div>
+          <div class="sub-line" id="photoStatus">Ready</div>
+        </div>
+        <button type="button" class="btn primary" id="scanPhotoBtn" style="padding:4px 8px;">Scan</button>
+      </div>
+      <textarea id="slipTextInput" rows="2" placeholder="e.g. Tyrese Maxey 24+ PTS, Victor Wembanyama 10+ REB" style="width:100%;margin-top:7px;"></textarea>
+      <div style="display:flex;gap:6px;margin-top:6px;">
+        <button type="button" class="btn primary" id="analyzeSlipBtn" style="flex:1;">⚡ Calculate %</button>
+        <button type="button" class="btn" id="sampleSlipBtn">Sample</button>
+      </div>
+      <div id="aiPhotoOut" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- VIEW 3: SLIP & KELLY -->
+  <div id="viewSlip" style="display:none;">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Picked Slip &amp; Sizing</div>
+        <div style="display:flex;gap:5px;">
+          <button type="button" class="btn primary" id="copyParlayBtn" style="padding:4px 8px;">📋 Copy</button>
+          <button type="button" class="btn danger" id="clearSlipBtn" style="padding:4px 8px;">Clear</button>
+        </div>
+      </div>
+      <div id="slipLegsBox"></div>
+      <div class="kpi-grid" id="slipKpiBox"></div>
+      <div style="display:grid;grid-template-columns:1.3fr 0.7fr;gap:6px;">
+        <select id="riskModeSel">
+          <option value="conservative" selected>Small Roll (High Hit %)</option>
+          <option value="balanced">Steady (Mix)</option>
+          <option value="aggressive">Deeper (Upside)</option>
+        </select>
+        <input type="number" id="bankrollBox" value="250" min="10" step="25" />
+      </div>
+      <div class="copy-toast" id="copyToast"></div>
+    </div>
+  </div>
+
+  <!-- VIEW 4: WIRE & INJURY -->
+  <div id="viewWire" style="display:none;">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Live Wire &amp; Injury Override</div>
+        <span class="badge badge-amber" id="outBadge">0 Out</span>
+      </div>
+      <div id="wireList" style="max-height:170px;overflow-y:auto;"></div>
+      <div style="display:flex;gap:6px;margin-top:7px;">
+        <input type="text" id="noteInput" placeholder="e.g. 'Embiid OUT' or 'Brown active'" style="flex:1;" />
+        <button type="button" class="btn primary" id="applyNoteBtn">Apply</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;">
+        <select id="tradePlayerSel"></select>
+        <select id="statusOverrideSel">
+          <option value="ACTIVE">ACTIVE</option>
+          <option value="GTD">GTD</option>
+          <option value="OUT">OUT</option>
+        </select>
+      </div>
+      <button type="button" class="btn primary" id="applyTradeBtn" style="width:100%;margin-top:6px;">Update Status</button>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-dock">
+  <div class="dock-inner">
+    <div style="font-size:0.73rem;">
+      <strong id="dockCount">0</strong> picked • <span class="pos" id="dockHit">0%</span> hit
+    </div>
+    <button type="button" class="btn primary" id="dockOpenSlipBtn" style="padding:5px 11px;">View Slip →</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  const MAX_PLAYERS_PER_STAT = 4;
+  const STORAGE_KEY = "ssp_phone_menu_4cap_v1";
+  const ABBR_MAP = { WSH: "WAS", NO: "NO", JAX: "JAC", GB: "GB", SF: "SF", NYG: "NYG", LAC: "LAC", TB: "TB", TEN: "TEN", PHI: "PHI", ARI: "ARI", MIA: "MIA", DEN: "DEN", CAR: "CAR", MIN: "MIN", BUF: "BUF", NE: "NE", HOU: "HOU", PIT: "PIT", DAL: "DAL", SEA: "SEA", KC: "KC", LAR: "LAR", BKN: "BKN", PHX: "PHO", SA: "SAS", GS: "GSW", ATL: "ATL", DET: "DET", BOS: "BOS", MEM: "MEM", POR: "POR", CLE: "CLE", CHI: "CHI", WAS: "WAS", UTA: "UTA" };
+
+  const RISK = {
+    conservative: { kelly: 0.25, cap: 0.02 },
+    balanced: { kelly: 0.35, cap: 0.03 },
+    aggressive: { kelly: 0.50, cap: 0.05 }
+  };
+
+  const STATS = {
+    NBA: [
+      { id: "PTS", label: "PTS" },
+      { id: "REB", label: "REB" },
+      { id: "AST", label: "AST" },
+      { id: "3PM", label: "3PM" }
+    ],
+    NFL: [
+      { id: "Pass Yds", label: "Pass Yds" },
+      { id: "Rush Yds", label: "Rush Yds" },
+      { id: "Rec Yds", label: "Rec Yds" }
+    ]
+  };
+
+  const TEAMS = {
+    NBA: {
+      PHI: { name: "76ers", pace: 99.4, defRating: 112.1, primaryDef: { name: "Embiid / Oubre", tier: "AVG" } },
+      ATL: { name: "Hawks", pace: 102.4, defRating: 114.8, primaryDef: { name: "Dyson Daniels", tier: "AVG" } },
+      SAS: { name: "Spurs", pace: 100.3, defRating: 109.6, primaryDef: { name: "Wembanyama", tier: "GOOD" } },
+      DAL: { name: "Mavericks", pace: 100.5, defRating: 113.8, primaryDef: { name: "P.J. Washington", tier: "AVG" } },
+      BOS: { name: "Celtics", pace: 98.4, defRating: 107.8, primaryDef: { name: "Derrick White", tier: "GOOD" } },
+      DET: { name: "Pistons", pace: 99.8, defRating: 108.5, primaryDef: { name: "Ausar Thompson", tier: "GOOD" } },
+      MEM: { name: "Grizzlies", pace: 101.2, defRating: 112.9, primaryDef: { name: "Jaren Jackson Jr.", tier: "AVG" } },
+      POR: { name: "Blazers", pace: 99.2, defRating: 112.1, primaryDef: { name: "Donovan Clingan", tier: "GOOD" } }
+    },
+    NFL: {
+      DET: { name: "Lions", passDef: 240.3, runDef: 98.2, defRating: 23.5, primaryDef: { name: "Brian Branch", tier: "AVG" } },
+      ATL: { name: "Falcons", passDef: 234.1, runDef: 118.0, defRating: 22.8, primaryDef: { name: "Jessie Bates III", tier: "BAD" } },
+      CIN: { name: "Bengals", passDef: 222.7, runDef: 122.9, defRating: 20.4, primaryDef: { name: "Hendrickson", tier: "BAD" } },
+      CLE: { name: "Browns", passDef: 196.5, runDef: 121.5, defRating: 21.5, primaryDef: { name: "Denzel Ward", tier: "GOOD" } },
+      DAL: { name: "Cowboys", passDef: 243.2, runDef: 144.6, defRating: 25.4, primaryDef: { name: "Micah Parsons", tier: "BAD" } },
+      SEA: { name: "Seahawks", passDef: 155.5, runDef: 88.0, defRating: 17.7, primaryDef: { name: "Devon Witherspoon", tier: "GOOD" } }
+    }
+  };
+
+  const SLATES = {
+    NBA: {
+      "2026-12-04": [
+        { id: "PHI@ATL-1204", away: "PHI", home: "ATL", time: "6:00 PM", spread: "PHI -1.5", total: 227.5 },
+        { id: "SAS@DAL-1204", away: "SAS", home: "DAL", time: "8:30 PM", spread: "SAS -8.5", total: 222.5 }
+      ],
+      "2026-12-05": [
+        { id: "BOS@DET-1205", away: "BOS", home: "DET", time: "6:30 PM", spread: "BOS -2.5", total: 223.5 },
+        { id: "MEM@POR-1205", away: "MEM", home: "POR", time: "9:00 PM", spread: "POR -4.5", total: 226.5 }
+      ]
+    },
+    NFL: {
+      "2026-12-06": [
+        { id: "DET@ATL-1206", away: "DET", home: "ATL", time: "12:00 PM", spread: "DET -5.5", total: 50.5 },
+        { id: "CIN@CLE-1206", away: "CIN", home: "CLE", time: "12:00 PM", spread: "CIN -7.0", total: 45.5 }
+      ],
+      "2026-12-07": [
+        { id: "DAL@SEA-1207", away: "DAL", home: "SEA", time: "7:15 PM", spread: "SEA -2.5", total: 47.5 }
+      ]
+    }
+  };
+
+  const SD = {
+    NBA: { PTS: 5.8, REB: 2.5, AST: 2.1, "3PM": 1.2 },
+    NFL: { "Pass Yds": 48.0, "Rush Yds": 25.0, "Rec Yds": 24.0 }
+  };
+
+  function rowsFromArrays(statObj, sp) {
+    const keys = Object.keys(statObj);
+    const len = statObj[keys[0]].length;
+    const opps = Object.keys(TEAMS[sp]);
+    return Array.from({ length: len }, (_, i) => {
+      const opp = opps[i % opps.length];
+      const defTier = TEAMS[sp]?.[opp]?.primaryDef?.tier || "AVG";
+      const row = { opp, defTier };
+      keys.forEach(k => { row[k] = statObj[k][i]; });
+      return row;
+    });
+  }
+
+  function makeNbaPlayer(name, espnId, team, pts, reb, ast, tpm, status = "ACTIVE") {
+    const pAvg = pts.reduce((a, b) => a + b, 0) / pts.length;
+    const rAvg = reb.reduce((a, b) => a + b, 0) / reb.length;
+    const aAvg = ast.reduce((a, b) => a + b, 0) / ast.length;
+    const tAvg = tpm.reduce((a, b) => a + b, 0) / tpm.length;
+    const tiers = {
+      PTS: [Math.max(6, Math.round(pAvg * 0.78)), Math.max(8, Math.round(pAvg * 0.92)), Math.round(pAvg * 1.08)],
+      REB: [Math.max(2, Math.round(rAvg * 0.75)), Math.max(3, Math.round(rAvg * 0.92)), Math.max(4, Math.round(rAvg * 1.15))],
+      AST: [Math.max(1, Math.round(aAvg * 0.75)), Math.max(2, Math.round(aAvg * 0.92)), Math.max(3, Math.round(aAvg * 1.15))],
+      "3PM": tAvg >= 2.2 ? [1, 2, 3] : [1, 2]
+    };
+    const tierCents = {};
+    Object.keys(tiers).forEach(k => { tierCents[k] = {}; tiers[k].forEach((v, i) => { tierCents[k][v] = [74, 56, 38][i] ?? 42; }); });
+    return { name, espnId, team, status, logs: rowsFromArrays({ PTS: pts, REB: reb, AST: ast, "3PM": tpm }, "NBA"), tiers, tierCents };
+  }
+
+  function makeNflPlayer(name, team, passYds, rushYds, recYds, status = "ACTIVE") {
+    const pAvg = passYds.reduce((a, b) => a + b, 0) / passYds.length;
+    const rAvg = rushYds.reduce((a, b) => a + b, 0) / rushYds.length;
+    const cAvg = recYds.reduce((a, b) => a + b, 0) / recYds.length;
+    const tiers = {
+      "Pass Yds": pAvg > 100 ? [Math.round(pAvg * 0.84), Math.round(pAvg * 0.96), Math.round(pAvg * 1.08)] : [1, 3],
+      "Rush Yds": rAvg > 25 ? [Math.round(rAvg * 0.80), Math.round(rAvg * 0.94), Math.round(rAvg * 1.10)] : [2, 8],
+      "Rec Yds": cAvg > 20 ? [Math.round(cAvg * 0.78), Math.round(cAvg * 0.94), Math.round(cAvg * 1.12)] : [1, 4]
+    };
+    const tierCents = {};
+    Object.keys(tiers).forEach(k => { tierCents[k] = {}; tiers[k].forEach((v, i) => { tierCents[k][v] = [74, 56, 38][i] ?? 42; }); });
+    return { name, team, status, logs: rowsFromArrays({ "Pass Yds": passYds, "Rush Yds": rushYds, "Rec Yds": recYds }, "NFL"), tiers, tierCents };
+  }
+
+  const DB = {
+    NBA: [
+      makeNbaPlayer("Tyrese Maxey", "4431678", "PHI", [29, 21, 34, 24, 31, 19, 27, 25, 32, 23], [4, 2, 6, 3, 5, 2, 4, 3, 5, 3], [7, 5, 9, 6, 8, 4, 7, 6, 8, 5], [4, 2, 5, 3, 4, 2, 3, 3, 5, 2]),
+      makeNbaPlayer("Joel Embiid", "3059318", "PHI", [30, 22, 35, 26, 32, 21, 28, 27, 34, 24], [11, 8, 14, 10, 12, 7, 11, 9, 13, 9], [5, 3, 7, 4, 6, 3, 5, 4, 6, 4], [2, 1, 3, 1, 2, 1, 2, 1, 3, 1]),
+      makeNbaPlayer("Paul George", "4251", "PHI", [21, 15, 25, 18, 23, 14, 20, 19, 24, 17], [6, 4, 8, 5, 7, 3, 6, 5, 7, 4], [5, 3, 6, 4, 6, 2, 5, 4, 6, 3], [3, 2, 5, 2, 4, 1, 3, 2, 4, 2]),
+      makeNbaPlayer("Kelly Oubre Jr.", "3133603", "PHI", [16, 11, 20, 13, 18, 10, 15, 14, 17, 12], [6, 4, 8, 5, 7, 3, 6, 5, 7, 4], [2, 1, 3, 2, 3, 1, 2, 2, 3, 1], [2, 1, 3, 1, 2, 1, 2, 1, 3, 1]),
+      makeNbaPlayer("Jaylen Brown", "3917376", "PHI", [24, 18, 28, 21, 26, 17, 23, 22, 27, 20], [6, 4, 8, 5, 7, 4, 6, 5, 7, 4], [4, 2, 6, 3, 5, 2, 4, 3, 5, 3], [2, 1, 4, 2, 3, 1, 2, 2, 3, 1], "OUT"),
+
+      makeNbaPlayer("Trae Young", "4277905", "ATL", [25, 18, 30, 21, 27, 16, 24, 22, 29, 20], [4, 2, 5, 3, 4, 2, 3, 3, 5, 2], [11, 8, 14, 9, 12, 7, 10, 9, 13, 8], [3, 2, 5, 2, 4, 1, 3, 2, 4, 2]),
+      makeNbaPlayer("Jalen Johnson", "4432174", "ATL", [21, 15, 25, 18, 23, 14, 20, 19, 24, 17], [11, 7, 13, 9, 12, 6, 10, 8, 12, 9], [6, 3, 7, 5, 6, 3, 5, 4, 7, 4], [2, 1, 3, 1, 2, 1, 2, 1, 3, 1]),
+      makeNbaPlayer("Dyson Daniels", "4873142", "ATL", [14, 10, 17, 12, 16, 9, 13, 12, 15, 11], [6, 4, 8, 5, 7, 3, 6, 5, 7, 4], [5, 3, 7, 4, 6, 2, 5, 4, 6, 3], [2, 1, 3, 1, 2, 1, 2, 1, 2, 1]),
+      makeNbaPlayer("Onyeka Okongwu", "4431736", "ATL", [13, 9, 16, 11, 15, 8, 12, 11, 14, 10], [9, 6, 11, 8, 10, 5, 8, 7, 10, 7], [2, 1, 3, 2, 3, 1, 2, 1, 3, 1], [1, 0, 1, 0, 1, 0, 1, 0, 1, 0]),
+      makeNbaPlayer("CJ McCollum", "2490149", "ATL", [20, 14, 24, 17, 22, 13, 19, 18, 23, 16], [4, 2, 5, 3, 4, 2, 3, 3, 5, 2], [4, 2, 6, 3, 5, 2, 4, 3, 5, 3], [3, 2, 5, 2, 4, 1, 3, 2, 4, 2], "OUT"),
+
+      makeNbaPlayer("Victor Wembanyama", "5104157", "SAS", [28, 20, 33, 23, 30, 18, 26, 24, 31, 22], [12, 8, 15, 10, 13, 7, 11, 10, 14, 9], [4, 2, 6, 3, 5, 2, 4, 3, 5, 3], [3, 1, 4, 2, 3, 1, 3, 2, 4, 2]),
+      makeNbaPlayer("De'Aaron Fox", "4066259", "SAS", [24, 17, 28, 20, 26, 16, 23, 21, 27, 19], [5, 3, 6, 4, 6, 2, 4, 4, 5, 3], [7, 5, 9, 6, 8, 4, 7, 6, 8, 5], [2, 1, 3, 2, 3, 1, 2, 2, 3, 1]),
+      makeNbaPlayer("Devin Vassell", "4431671", "SAS", [18, 13, 22, 15, 20, 12, 17, 16, 21, 14], [5, 3, 7, 4, 6, 3, 5, 4, 6, 3], [4, 2, 5, 3, 5, 2, 4, 3, 5, 2], [3, 1, 4, 2, 3, 1, 2, 2, 4, 2]),
+      makeNbaPlayer("Jeremy Sochan", "4591725", "SAS", [13, 9, 16, 11, 15, 8, 12, 11, 14, 10], [8, 5, 10, 7, 9, 4, 7, 6, 9, 6], [4, 2, 5, 3, 5, 2, 4, 3, 5, 2], [1, 1, 2, 1, 2, 0, 1, 1, 2, 1]),
+
+      makeNbaPlayer("Luka Doncic", "3945274", "DAL", [31, 23, 36, 26, 34, 21, 30, 28, 35, 25], [9, 6, 11, 8, 10, 6, 8, 8, 11, 7], [9, 6, 11, 8, 10, 5, 8, 7, 11, 7], [4, 2, 6, 3, 5, 2, 4, 3, 5, 3]),
+      makeNbaPlayer("Kyrie Irving", "6442", "DAL", [26, 19, 30, 22, 28, 17, 25, 23, 29, 21], [5, 3, 6, 4, 5, 2, 4, 4, 6, 3], [6, 4, 8, 5, 7, 3, 6, 5, 7, 4], [3, 1, 5, 2, 4, 1, 3, 2, 4, 2]),
+      makeNbaPlayer("Klay Thompson", "6475", "DAL", [16, 11, 20, 13, 18, 10, 15, 14, 19, 12], [4, 2, 5, 3, 4, 2, 3, 3, 5, 2], [3, 1, 4, 2, 3, 1, 2, 2, 3, 1], [3, 2, 5, 2, 4, 1, 3, 2, 4, 2]),
+      makeNbaPlayer("P.J. Washington", "4278078", "DAL", [15, 11, 19, 13, 17, 10, 14, 13, 18, 12], [8, 5, 10, 7, 9, 4, 7, 6, 9, 6], [3, 1, 4, 2, 3, 1, 2, 2, 3, 1], [2, 1, 3, 1, 2, 1, 2, 1, 3, 1]),
+
+      makeNbaPlayer("Jayson Tatum", "4065648", "BOS", [29, 22, 33, 25, 31, 20, 28, 26, 35, 24], [9, 6, 11, 8, 10, 7, 9, 8, 12, 7], [6, 4, 8, 5, 7, 3, 6, 5, 9, 5], [4, 2, 5, 3, 4, 1, 4, 3, 6, 3]),
+      makeNbaPlayer("Derrick White", "3078576", "BOS", [18, 13, 22, 15, 20, 12, 17, 16, 21, 14], [5, 3, 7, 4, 6, 3, 5, 4, 6, 3], [5, 3, 7, 4, 6, 2, 5, 4, 6, 3], [3, 2, 5, 2, 4, 1, 3, 2, 4, 2]),
+      makeNbaPlayer("Cade Cunningham", "4432166", "DET", [26, 19, 30, 22, 28, 18, 25, 24, 31, 21], [7, 4, 9, 6, 8, 4, 6, 5, 8, 6], [10, 7, 12, 8, 11, 6, 9, 8, 13, 7], [2, 1, 4, 2, 3, 1, 2, 3, 3, 2]),
+      makeNbaPlayer("Jalen Duren", "4433621", "DET", [15, 11, 19, 13, 17, 10, 14, 13, 18, 12], [12, 8, 15, 10, 13, 7, 11, 10, 14, 9], [3, 1, 4, 2, 3, 1, 2, 2, 3, 1], [0, 0, 1, 0, 0, 0, 1, 0, 0, 0]),
+      makeNbaPlayer("Ja Morant", "4279888", "POR", [22, 16, 26, 19, 24, 15, 21, 20, 25, 18], [5, 3, 6, 4, 5, 2, 4, 4, 6, 3], [8, 6, 10, 7, 9, 5, 7, 7, 9, 6], [2, 1, 3, 1, 2, 1, 2, 1, 3, 1]),
+      makeNbaPlayer("Donovan Clingan", "5105565", "POR", [11, 8, 14, 9, 13, 7, 10, 10, 12, 9], [11, 8, 14, 10, 13, 9, 12, 10, 15, 11], [2, 1, 3, 1, 2, 1, 2, 2, 3, 1], [1, 0, 1, 0, 0, 1, 1, 0, 0, 1]),
+      makeNbaPlayer("Jaren Jackson Jr.", "4277961", "MEM", [22, 16, 26, 19, 24, 15, 21, 20, 25, 18], [7, 4, 9, 6, 8, 4, 6, 5, 8, 6], [2, 1, 3, 1, 2, 1, 2, 1, 3, 1], [2, 1, 3, 1, 2, 1, 2, 1, 3, 1]),
+      makeNbaPlayer("Desmond Bane", "4066320", "MEM", [20, 14, 24, 17, 22, 13, 19, 18, 23, 16], [5, 3, 7, 4, 6, 3, 5, 4, 6, 3], [5, 3, 7, 4, 6, 2, 5, 4, 6, 3], [3, 2, 5, 2, 4, 1, 3, 2, 4, 2])
+    ],
+    NFL: [
+      makeNflPlayer("Jared Goff", "DET", [288, 235, 322, 254, 305, 224, 279, 265, 314, 248], [8, 2, 13, 4, 10, 1, 7, 5, 11, 3], [1, 0, 1, 0, 1, 0, 0, 1, 0, 1]),
+      makeNflPlayer("Jahmyr Gibbs", "DET", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [128, 86, 144, 98, 136, 79, 121, 108, 139, 94], [38, 21, 46, 28, 41, 18, 35, 31, 44, 25]),
+      makeNflPlayer("Amon-Ra St. Brown", "DET", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [8, 4, 12, 6, 10, 3, 7, 6, 11, 5], [96, 64, 118, 78, 108, 58, 91, 82, 112, 71]),
+      makeNflPlayer("Bijan Robinson", "ATL", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [104, 68, 126, 82, 115, 61, 98, 88, 120, 76], [42, 24, 54, 31, 48, 20, 39, 34, 50, 28]),
+      makeNflPlayer("Joe Burrow", "CIN", [308, 252, 338, 272, 321, 241, 298, 281, 329, 266], [14, 5, 21, 9, 17, 4, 13, 10, 19, 8], [1, 0, 1, 0, 0, 0, 1, 0, 0, 1]),
+      makeNflPlayer("Ja'Marr Chase", "CIN", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [4, 1, 8, 2, 6, 0, 3, 2, 7, 1], [108, 68, 132, 82, 119, 61, 99, 88, 125, 76]),
+      makeNflPlayer("CeeDee Lamb", "DAL", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [5, 2, 9, 3, 7, 1, 4, 3, 8, 2], [94, 60, 118, 75, 106, 54, 90, 81, 112, 70]),
+      makeNflPlayer("Kenneth Walker III", "SEA", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [90, 57, 114, 72, 102, 51, 86, 78, 107, 67], [18, 9, 26, 14, 22, 7, 17, 15, 24, 12])
+    ]
+  };
+
+  function clamp(v, lo, hi) { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo; }
+  function normCode(c) { const u = (c || "").toUpperCase(); return ABBR_MAP[u] || u; }
+  function isOut(p) { return ["OUT", "DOUBTFUL", "IR"].includes((p.status || "ACTIVE").toUpperCase()); }
+  function normalCDF(z) {
+    const t = 1 / (1 + 0.2316419 * Math.abs(z));
+    const d = 0.3989423 * Math.exp(-z * z / 2);
+    const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+    return z > 0 ? 1 - p : p;
+  }
+
+  function recomputeLogs(p, sp) {
+    if (!p.logs?.length) return;
+    p.s = {};
+    STATS[sp].forEach(st => {
+      p.s[st.id] = +(p.logs.reduce((a, g) => a + (g[st.id] || 0), 0) / p.logs.length).toFixed(1);
+    });
+  }
+
+  ["NBA", "NFL"].forEach(sp => {
+    DB[sp].forEach(p => {
+      recomputeLogs(p, sp);
+      p.selTier = {};
+      STATS[sp].forEach(st => { p.selTier[st.id] = p.tiers[st.id]?.[0] ?? 1; });
+    });
+  });
+
+  let state = {
+    view: "props",
+    sport: "NBA",
+    date: "2026-12-04",
+    selectedGameId: null,
+    stat: "PTS",
+    risk: "conservative",
+    bankroll: 250,
+    ticket: [],
+    wire: [
+      { source: "Phone Sync", type: "trade", time: "Live", text: "Showing top 4 active players per stat so your phone stays clean. Pick Sport, then pick Game." },
+      { source: "Injury Report", type: "alert", time: "Dec 4", text: "Jaylen Brown (PHI) & CJ McCollum (ATL) marked OUT." }
+    ]
+  };
+  let top4Evals = [];
+  let pendingImage = "";
+
+  function loadState() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (!d) return;
+      if (d.sport && DB[d.sport]) state.sport = d.sport;
+      if (d.date) state.date = d.date;
+      if (d.stat) state.stat = d.stat;
+      if (d.risk && RISK[d.risk]) state.risk = d.risk;
+      if (d.bankroll) state.bankroll = Math.max(10, +d.bankroll || 250);
+      if (Array.isArray(d.ticket)) state.ticket = d.ticket;
+      if (Array.isArray(d.wire) && d.wire.length) state.wire = d.wire;
+    } catch (e) {}
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function getGames() {
+    const m = SLATES[state.sport] || {};
+    if (m[state.date]?.length) return m[state.date];
+    const firstKey = Object.keys(m).find(k => m[k]?.length);
+    return firstKey ? m[firstKey] : [];
+  }
+
+  function ensureGameSelected() {
+    const games = getGames();
+    if (!games.length) { state.selectedGameId = null; return null; }
+    const found = games.find(g => g.id === state.selectedGameId);
+    if (!found) state.selectedGameId = games[0].id;
+    return games.find(g => g.id === state.selectedGameId) || games[0];
+  }
+
+  function evaluatePlayer(p, opp, gameObj, statKey, lineVal) {
+    recomputeLogs(p, state.sport);
+    const logs = p.logs || [];
+    const gp = Math.max(1, logs.length);
+    const hits = logs.filter(g => (g[statKey] || 0) >= lineVal).length;
+    const rawPct = Math.round((hits / gp) * 100);
+    const avg = p.s?.[statKey] || 0;
+    const sd = SD[state.sport][statKey] || 4;
+    const oppInfo = TEAMS[state.sport]?.[opp];
+    const defTier = oppInfo?.primaryDef?.tier || "AVG";
+    const defMod = defTier === "GOOD" ? 0.94 : (defTier === "BAD" ? 1.06 : 1.0);
+    const proj = +(avg * defMod).toFixed(1);
+    const zP = normalCDF((proj - (lineVal - 0.5)) / Math.max(0.5, sd)) * 100;
+    const pickPct = Math.round(clamp((rawPct * 0.55) + (zP * 0.45), 5, 96));
+    const ask = Math.round(clamp(p.tierCents?.[statKey]?.[lineVal] ?? (100 - pickPct + 6), 12, 86));
+    const mult = +(100 / Math.max(1, ask)).toFixed(2);
+    return {
+      p, opp, statKey, line: lineVal, hits, gp, rawPct, pickPct, ask, mult, proj, defTier,
+      label: `${p.name} ${lineVal}+ ${statKey} (${pickPct}%)`
+    };
+  }
+
+  function addLegToTicket(item) {
+    if (!item || state.ticket.some(l => l.label === item.label)) return;
+    state.ticket.push({
+      label: item.label,
+      cents: item.ask,
+      fair: item.pickPct,
+      hit: item.pickPct
+    });
+    renderSlip();
+  }
+
+  function parseText(raw) {
+    const all = [...DB.NBA, ...DB.NFL];
+    const statRes = [
+      { k: "3PM", r: /\b(3pm|3pt|threes?)\b/i },
+      { k: "REB", r: /\b(reb|rebounds?)\b/i },
+      { k: "AST", r: /\b(ast|assists?)\b/i },
+      { k: "PTS", r: /\b(pts|points?)\b/i },
+      { k: "Pass Yds", r: /\b(pass\s*yds?|passing)\b/i },
+      { k: "Rush Yds", r: /\b(rush\s*yds?|rushing)\b/i },
+      { k: "Rec Yds", r: /\b(rec\s*yds?|receiving)\b/i }
+    ];
+    const items = [];
+    (raw || "").split(/[\r\n,;]+/).map(s => s.trim()).filter(Boolean).forEach(chunk => {
+      const low = chunk.toLowerCase();
+      const pl = all.find(x => low.includes(x.name.toLowerCase()));
+      if (!pl) return;
+      const sp = DB.NBA.some(x => x.name === pl.name) ? "NBA" : "NFL";
+      let st = STATS[sp][0].id;
+      for (const sr of statRes) {
+        if (sr.r.test(chunk) && STATS[sp].some(s => s.id === sr.k)) { st = sr.k; break; }
+      }
+      const m = chunk.match(/(\d+(?:\.\d+)?)\s*\+?/);
+      const ln = m ? parseFloat(m[1]) : (pl.selTier[st] ?? 1);
+      const g = Object.values(SLATES[sp] || {}).flat().find(x => x.away === pl.team || x.home === pl.team);
+      const opp = g ? (g.away === pl.team ? g.home : g.away) : Object.keys(TEAMS[sp]).find(c => c !== pl.team);
+      items.push(evaluatePlayer(pl, opp, g, st, ln));
+    });
+    return items;
+  }
+
+  function renderAiBox(items) {
+    const box = document.getElementById("aiPhotoOut");
+    if (!items.length) {
+      box.innerHTML = `<div class="sub-line">Upload a slip photo or type legs to see hit %.</div>`;
+      return;
+    }
+    box.innerHTML = items.map((x, idx) => `
+      <div class="ai-leg-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>${x.p.name}</strong> — <strong>${x.line}+ ${x.statKey}</strong>
+          <span class="badge badge-yes">${x.pickPct}% Pick</span>
+        </div>
+        <div class="sub-line">Hit ${x.hits}/${x.gp} (${x.rawPct}%) vs ${x.opp} • Proj ${x.proj}</div>
+        <div style="margin-top:5px;text-align:right;">
+          <button type="button" class="btn primary ai-add" data-i="${idx}" style="padding:3px 8px;">+ Pick (${x.pickPct}%)</button>
+        </div>
+      </div>
+    `).join("");
+    box.querySelectorAll(".ai-add").forEach(btn => {
+      btn.addEventListener("click", e => addLegToTicket(items[+e.currentTarget.dataset.i]));
+    });
+  }
+
+  async function scanImage(src) {
+    document.getElementById("ocrBadge").textContent = "Scanning...";
+    try {
+      if (window.Tesseract?.recognize) {
+        const res = await Promise.race([
+          window.Tesseract.recognize(src, "eng"),
+          new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))
+        ]);
+        const txt = (res?.data?.text || "").trim();
+        if (txt) {
+          document.getElementById("slipTextInput").value = txt;
+          document.getElementById("ocrBadge").textContent = "OCR Done";
+          renderAiBox(parseText(txt));
+          return;
+        }
+      }
+      document.getElementById("ocrBadge").textContent = "Ready";
+    } catch (e) {
+      document.getElementById("ocrBadge").textContent = "Manual";
+    }
+  }
+
+  function handleFile(file) {
+    if (!file || !file.type.startsWith("image/")) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      pendingImage = ev.target.result;
+      document.getElementById("photoPreviewImg").src = pendingImage;
+      document.getElementById("photoLabel").textContent = file.name || "Photo";
+      document.getElementById("photoStatus").textContent = "Loaded";
+      document.getElementById("photoPreview").style.display = "flex";
+      scanImage(pendingImage);
+    };
+    r.readAsDataURL(file);
+  }
+
+  function renderSlip() {
+    const box = document.getElementById("slipLegsBox");
+    const kpi = document.getElementById("slipKpiBox");
+    document.getElementById("menuSlipCount").textContent = state.ticket.length;
+    document.getElementById("dockCount").textContent = state.ticket.length;
+
+    if (!state.ticket.length) {
+      document.getElementById("dockHit").textContent = "0%";
+      box.innerHTML = `<div class="sub-line">Tap a player's <strong>%</strong> or <strong>⚡ Auto-Fill %</strong>.</div>`;
+      kpi.innerHTML = `<div class="kpi-box"><div class="kpi-lbl">Combined Hit %</div><div class="kpi-val">—</div></div><div class="kpi-box"><div class="kpi-lbl">Stake</div><div class="kpi-val pos">$0</div></div>`;
+      saveState();
+      return;
+    }
+
+    const combPct = +(state.ticket.reduce((a, x) => a * (clamp(x.hit || 50, 1, 99) / 100), 1) * 100).toFixed(1);
+    document.getElementById("dockHit").textContent = `${combPct}%`;
+
+    box.innerHTML = state.ticket.map((l, i) => `
+      <div class="ticket-leg">
+        <div><strong>${l.label}</strong></div>
+        <button type="button" class="btn danger del-leg" data-i="${i}" style="padding:2px 6px;">×</button>
+      </div>
+    `).join("");
+    box.querySelectorAll(".del-leg").forEach(b => b.addEventListener("click", e => {
+      state.ticket.splice(+e.currentTarget.dataset.i, 1);
+      renderSlip();
+    }));
+
+    const mProb = state.ticket.reduce((a, x) => a * (clamp(x.cents, 1, 99) / 100), 1);
+    const fProb = state.ticket.reduce((a, x) => a * (clamp(x.fair || 50, 1, 99) / 100), 1);
+    const cfg = RISK[state.risk] || RISK.conservative;
+    const b = (1 - mProb) / Math.max(0.01, mProb);
+    const k = b > 0 ? Math.max(0, fProb - ((1 - fProb) / b)) : 0;
+    const stake = Math.max(1, Math.min(state.bankroll, Math.round(state.bankroll * Math.min(cfg.cap, k * cfg.kelly))));
+    const payout = +(stake / Math.max(0.01, mProb)).toFixed(2);
+
+    kpi.innerHTML = `
+      <div class="kpi-box"><div class="kpi-lbl">Combined Hit %</div><div class="kpi-val pos">${combPct}%</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">Stake → Payout</div><div class="kpi-val">$${stake} → <span class="pos">$${payout}</span></div></div>
+    `;
+    saveState();
+  }
+
+  function setView(v) {
+    state.view = v;
+    document.querySelectorAll(".menu-tab").forEach(t => t.classList.toggle("active", t.dataset.view === v));
+    document.getElementById("viewProps").style.display = v === "props" ? "block" : "none";
+    document.getElementById("viewPhoto").style.display = v === "photo" ? "block" : "none";
+    document.getElementById("viewSlip").style.display = v === "slip" ? "block" : "none";
+    document.getElementById("viewWire").style.display = v === "wire" ? "block" : "none";
+    saveState();
+  }
+
+  function renderAll() {
+    document.querySelectorAll("#sportSwitch button").forEach(b => b.classList.toggle("active", b.dataset.sport === state.sport));
+    document.getElementById("datePicker").value = state.date;
+
+    const games = getGames();
+    const curGame = ensureGameSelected();
+    document.getElementById("gamePillsWrap").innerHTML = games.map(g => `
+      <button type="button" class="game-pill ${curGame && curGame.id === g.id ? "active" : ""}" data-gid="${g.id}">
+        ${g.away}@${g.home}
+      </button>
+    `).join("");
+    document.querySelectorAll(".game-pill").forEach(p => p.addEventListener("click", e => {
+      state.selectedGameId = e.currentTarget.dataset.gid;
+      renderAll();
+    }));
+
+    const stats = STATS[state.sport];
+    if (!stats.some(s => s.id === state.stat)) state.stat = stats[0].id;
+    document.getElementById("statRow").innerHTML = stats.map(s => `
+      <button type="button" class="stat-btn ${s.id === state.stat ? "active" : ""}" data-st="${s.id}">${s.label}</button>
+    `).join("");
+    document.querySelectorAll(".stat-btn").forEach(b => b.addEventListener("click", e => {
+      state.stat = e.currentTarget.dataset.st;
+      renderAll();
+    }));
+
+    const gLabel = curGame ? `${curGame.away}@${curGame.home} (${curGame.time})` : "All";
+    document.getElementById("slateHeading").textContent = `${state.date} • ${gLabel}`;
+    document.getElementById("matchupLine").textContent = curGame
+      ? `Spread ${curGame.spread} • Total O/U ${curGame.total} • Top ${MAX_PLAYERS_PER_STAT} ${state.stat} picks`
+      : `Top ${MAX_PLAYERS_PER_STAT} ${state.stat} picks`;
+
+    const gameTeams = curGame ? new Set([curGame.away, curGame.home]) : null;
+    const pool = DB[state.sport].filter(p => !isOut(p) && (!gameTeams || gameTeams.has(p.team)));
+
+    const evals = pool.map(p => {
+      const opp = curGame ? (curGame.away === p.team ? curGame.home : curGame.away) : Object.keys(TEAMS[state.sport]).find(c => c !== p.team);
+      const ln = p.selTier[state.stat] ?? (p.tiers[state.stat]?.[0] ?? 1);
+      return evaluatePlayer(p, opp, curGame, state.stat, ln);
+    }).sort((a, b) => b.pickPct - a.pickPct);
+
+    // Strictly cap at 4 players per stat type on the phone screen
+    top4Evals = evals.slice(0, MAX_PLAYERS_PER_STAT);
+    document.getElementById("playerListTitle").textContent = `${state.stat} Picks (${top4Evals.length} Shown)`;
+
+    document.getElementById("playerCardsContainer").innerHTML = top4Evals.map((x, idx) => `
+      <div class="player-card">
+        <div class="pc-top">
+          <div>
+            <strong>${x.p.name}</strong><span class="team-tag">${x.p.team}</span>
+            <div class="sub-line">vs ${x.opp} • Hit ${x.hits}/${x.gp} (${x.rawPct}%)</div>
+          </div>
+          <span class="badge ${x.pickPct >= 65 ? "badge-yes" : (x.pickPct >= 48 ? "badge-amber" : "badge-no")}">${x.pickPct}% Hit</span>
+        </div>
+
+        <div class="pc-metrics">
+          <div><div class="pc-m-lbl">Line</div><div class="pc-m-val">${x.line}+</div></div>
+          <div><div class="pc-m-lbl">Proj</div><div class="pc-m-val pos">${x.proj}</div></div>
+          <div><div class="pc-m-lbl">Hit %</div><div class="pc-m-val pos">${x.pickPct}%</div></div>
+          <div><div class="pc-m-lbl">Def</div><div class="pc-m-val">${x.defTier}</div></div>
+        </div>
+
+        <div class="tier-strip">
+          ${(x.p.tiers[state.stat] || []).map(t => {
+            const evT = evaluatePlayer(x.p, x.opp, curGame, state.stat, t);
+            return `
+              <button type="button" class="tier-btn ${t === x.line ? "active" : ""}" data-pl="${x.p.name}" data-t="${t}">
+                <span>${t}+</span>
+                <span class="t-sub">${evT.pickPct}%</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+
+        <div class="pc-controls">
+          <span class="sub-line">Custom: <input type="number" min="0" step="0.5" class="m-line" value="${x.line}" data-pl="${x.p.name}" style="width:56px;padding:3px 5px;" /></span>
+          <button type="button" class="btn primary m-add" data-idx="${idx}">+ Pick ${x.pickPct}%</button>
+        </div>
+      </div>
+    `).join("");
+
+    document.querySelectorAll(".tier-btn").forEach(b => b.addEventListener("click", e => {
+      const p = DB[state.sport].find(x => x.name === e.currentTarget.dataset.pl);
+      if (p) { p.selTier[state.stat] = +e.currentTarget.dataset.t; renderAll(); }
+    }));
+    document.querySelectorAll(".m-line").forEach(inp => inp.addEventListener("change", e => {
+      const p = DB[state.sport].find(x => x.name === e.currentTarget.dataset.pl);
+      const n = parseFloat(e.currentTarget.value);
+      if (p && !isNaN(n) && n >= 0) { p.selTier[state.stat] = n; renderAll(); }
+    }));
+    document.querySelectorAll(".m-add").forEach(b => b.addEventListener("click", e => {
+      addLegToTicket(top4Evals[+e.currentTarget.dataset.idx]);
+    }));
+
+    const outCnt = DB[state.sport].filter(p => isOut(p) && (!gameTeams || gameTeams.has(p.team))).length;
+    document.getElementById("outBadge").textContent = `${outCnt} Out`;
+    document.getElementById("wireList").innerHTML = state.wire.map(w => `
+      <div class="wire-item ${w.type === "alert" ? "alert" : ""}">
+        <div style="font-size:0.62rem;color:var(--muted);">${w.source} • ${w.time}</div>
+        <div>${w.text}</div>
+      </div>
+    `).join("");
+    document.getElementById("tradePlayerSel").innerHTML = DB[state.sport].map(p => `<option value="${p.name}">${p.name} (${p.status})</option>`).join("");
+
+    setView(state.view);
+    renderSlip();
+    saveState();
+  }
+
+  async function syncEspnOddsForDate(isoDate) {
+    const badge = document.getElementById("syncStatus");
+    const ymd = isoDate.replace(/-/g, "");
+    const path = state.sport === "NBA" ? "basketball/nba" : "football/nfl";
+    try {
+      const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard?dates=${ymd}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.events?.length) {
+          SLATES[state.sport][isoDate] = data.events.map(ev => {
+            const comp = ev.competitions?.[0];
+            const away = normCode(comp?.competitors?.find(c => c.homeAway === "away")?.team?.abbreviation || "AWY");
+            const home = normCode(comp?.competitors?.find(c => c.homeAway === "home")?.team?.abbreviation || "HME");
+            const odds = comp?.odds?.[0];
+            return { id: `${away}@${home}-${isoDate}`, away, home, time: ev.status?.type?.shortDetail || "Live", spread: odds?.details || "PK", total: odds?.overUnder || 226.5 };
+          });
+          renderAll();
+        }
+      }
+      badge.textContent = "Live";
+    } catch (e) {
+      badge.textContent = "Local";
+    }
+  }
+
+  document.querySelectorAll(".menu-tab").forEach(t => t.addEventListener("click", e => setView(e.currentTarget.dataset.view)));
+  document.getElementById("dockOpenSlipBtn").addEventListener("click", () => setView("slip"));
+
+  document.querySelectorAll("#sportSwitch button").forEach(b => b.addEventListener("click", e => {
+    state.sport = e.currentTarget.dataset.sport;
+    state.stat = STATS[state.sport][0].id;
+    state.selectedGameId = null;
+    if (state.sport === "NFL" && !SLATES.NFL[state.date]) state.date = "2026-12-06";
+    if (state.sport === "NBA" && !SLATES.NBA[state.date]) state.date = "2026-12-04";
+    renderAll();
+    syncEspnOddsForDate(state.date);
+  }));
+
+  document.getElementById("datePicker").addEventListener("change", e => {
+    if (!e.target.value) return;
+    state.date = e.target.value;
+    state.selectedGameId = null;
+    renderAll();
+    syncEspnOddsForDate(state.date);
+  });
+
+  document.getElementById("syncOddsBtn").addEventListener("click", () => syncEspnOddsForDate(state.date));
+  document.getElementById("syncLogsBtn").addEventListener("click", () => syncEspnOddsForDate(state.date));
+  document.getElementById("autoFillBtn").addEventListener("click", () => {
+    state.ticket = top4Evals.slice(0, 3).map(x => ({ label: x.label, cents: x.ask, fair: x.pickPct, hit: x.pickPct }));
+    renderSlip();
+    setView("slip");
+  });
+
+  document.getElementById("photoPasteBox").addEventListener("click", () => document.getElementById("photoInput").click());
+  document.getElementById("photoInput").addEventListener("change", e => { if (e.target.files?.[0]) handleFile(e.target.files[0]); });
+  window.addEventListener("paste", e => {
+    const items = e.clipboardData?.items || [];
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type?.startsWith("image/")) { handleFile(items[i].getAsFile()); break; }
+    }
+  });
+  document.getElementById("scanPhotoBtn").addEventListener("click", () => {
+    if (pendingImage) scanImage(pendingImage);
+    else renderAiBox(parseText(document.getElementById("slipTextInput").value));
+  });
+  document.getElementById("analyzeSlipBtn").addEventListener("click", () => renderAiBox(parseText(document.getElementById("slipTextInput").value)));
+  document.getElementById("sampleSlipBtn").addEventListener("click", () => {
+    const sample = state.sport === "NBA" ? "Tyrese Maxey 24+ PTS\nTrae Young 8+ AST" : "Jared Goff 250+ Pass Yds\nJahmyr Gibbs 95+ Rush Yds";
+    document.getElementById("slipTextInput").value = sample;
+    renderAiBox(parseText(sample));
+  });
+
+  document.getElementById("copyParlayBtn").addEventListener("click", async () => {
+    const toast = document.getElementById("copyToast");
+    if (!state.ticket.length) { toast.textContent = "Pick legs first."; return; }
+    const txt = state.ticket.map((l, i) => `${i + 1}. ${l.label}`).join("\n");
+    try { await navigator.clipboard.writeText(txt); toast.textContent = "✓ Copied slip!"; }
+    catch (e) { toast.textContent = "Ready to copy."; }
+  });
+  document.getElementById("clearSlipBtn").addEventListener("click", () => { state.ticket = []; renderSlip(); });
+  document.getElementById("riskModeSel").addEventListener("change", e => { state.risk = e.target.value; renderSlip(); });
+  document.getElementById("bankrollBox").addEventListener("input", e => { state.bankroll = Math.max(10, +e.target.value || 250); renderSlip(); });
+
+  document.getElementById("applyNoteBtn").addEventListener("click", () => {
+    const inp = document.getElementById("noteInput");
+    const txt = (inp.value || "").trim();
+    if (!txt) return;
+    const low = txt.toLowerCase();
+    DB[state.sport].forEach(p => {
+      if (low.includes(p.name.toLowerCase())) {
+        if (low.includes("out")) p.status = "OUT";
+        else if (low.includes("active")) p.status = "ACTIVE";
+      }
+    });
+    state.wire.unshift({ source: "Note", type: "alert", time: "Now", text: txt });
+    inp.value = "";
+    renderAll();
+  });
+
+  document.getElementById("applyTradeBtn").addEventListener("click", () => {
+    const p = DB[state.sport].find(x => x.name === document.getElementById("tradePlayerSel").value);
+    if (p) p.status = document.getElementById("statusOverrideSel").value;
+    renderAll();
+  });
+
+  loadState();
+  renderAll();
+  syncEspnOddsForDate(state.date);
+})();
+</script>
+</body>
+</html>
